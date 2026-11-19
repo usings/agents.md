@@ -1,17 +1,17 @@
 # Engineering
 
-Read when investigating behavior, implementing or reviewing code changes, evaluating tests, or committing changes. Connect investigation, implementation, and verification in one loop: establish the outcome, obtain a sensitive check, change the system when authorized, and inspect the result. Skip branches that do not apply.
+Read when investigating behavior, implementing or reviewing changes, evaluating tests or measurements, or committing changes.
 
 ## Establish the target and feedback
 
-- Trace the affected path through its callers, state, dependencies, and tests. Locate the requirement and affected contracts; investigate disagreements rather than assuming existing behavior is intended.
+- Trace the affected path through callers, state, and dependencies. For a shared contract, identify the assumption that makes the change safe. Check consumers a symbol search can miss, such as stored records or another service reading a wire field. Exercise a representative consumer on the affected version and name any compatibility gap.
 - For a defect, observe a failure attributable to it before fixing it: a focused test, request, trace replay, or controlled example. If reproduction is unavailable, record the missing prerequisite, test the hypotheses you can, and limit the eventual claim.
-- For new behavior, derive acceptance cases from the requirement. For a refactor, establish the behavior to preserve; name intentional behavior changes separately. For performance work, measure comparable before and after cases.
+- For new behavior, derive acceptance cases from the requirement. For a refactor, establish the behavior to preserve; name intentional behavior changes separately.
 - Choose the least costly check that crosses the boundary where the relevant failure occurs. A unit test is sufficient for a local rule; an integration claim needs evidence across the real integration. Start the application only when the claimed behavior requires it.
 
 ## Change with feedback
 
-- Test hypotheses with experiments that distinguish plausible causes. Guards, retries, and fallbacks belong only where the contract calls for them.
+- When successive fixes depend on the same premise, predict what would differ if it were false and check that observation before another patch.
 - For substantial work, complete thin, verifiable slices. Keep acceptance cases aligned with the requirement as interfaces evolve; do not build speculative infrastructure first.
 - Leave a durable regression check for a repaired defect when it can exercise the real failure. If only temporary or manual verification is possible, explain why and what regression protection remains absent.
 - For repeated mechanical edits, verify one transformation before automating the rest, then inspect and check the resulting artifacts.
@@ -27,6 +27,12 @@ Read when investigating behavior, implementing or reviewing code changes, evalua
 - Control clocks and mutable state, synchronize explicitly, and bound asynchronous waits. Clean up owned processes and resources. Do not add production interfaces merely to inspect internals in tests.
 - If a check fails, distinguish a product defect, an incorrect expectation, and an environment failure. Do not weaken an accurate check for a green result. Call a failure pre-existing only with baseline evidence; preserve user work while obtaining it.
 
+## Measure performance
+
+Define the workload, unit, and decision the measurement will inform. Confirm the timed region completes the work and check correct output and error counts. Compare equivalent builds, inputs, and cache conditions. When choosing between alternatives, alternate repeated runs and report their spread. If variation obscures the difference, report it as inconclusive.
+
+Use a profile or counters when attributing a speedup to a particular bottleneck. Measure the user path before extending a component result to the whole operation.
+
 ## Increase scrutiny where consequences require it
 
 | Changed behavior | Additional evidence to seek |
@@ -36,7 +42,7 @@ Read when investigating behavior, implementing or reviewing code changes, evalua
 | Public contract | Representative producers and consumers, including errors and compatibility expectations |
 | Shared state or retries | Conflicting operations, duplicate delivery, and preserved invariants |
 
-Use property, mutation, fuzz, fault-injection, or independent review when it closes a concrete evidence gap. Do not judge risk from diff size alone. Reviewer agreement does not replace evidence.
+Choose additional checks by the consequence of a missed failure. When a concurrency claim relies on a model, apply the [state modeling guidance](design.md#model-state-and-effects).
 
 ## Inspect the final artifact
 
