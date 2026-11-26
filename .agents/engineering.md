@@ -1,52 +1,47 @@
 # Engineering
 
-Read when investigating behavior, implementing or reviewing changes, evaluating tests or measurements, or committing changes.
+## Explain behavior and decisions
 
-## Establish the target and feedback
+For a question about current behavior, trace a representative input through the entry point, decisions, and state changes to what the caller observes. Use the requirements to establish intent and the implementation or a run to establish behavior. Investigate discrepancies.
 
-- Trace the affected path through callers, state, and dependencies. For a shared contract, identify the assumption that makes the change safe. Check consumers a symbol search can miss, such as stored records or another service reading a wire field. Exercise a representative consumer on the affected version and name any compatibility gap.
-- For a defect, observe a failure attributable to it before fixing it: a focused test, request, trace replay, or controlled example. If reproduction is unavailable, record the missing prerequisite, test the hypotheses you can, and limit the eventual claim.
-- For new behavior, derive acceptance cases from the requirement. For a refactor, establish the behavior to preserve; name intentional behavior changes separately.
-- Choose the least costly check that crosses the boundary where the relevant failure occurs. A unit test is sufficient for a local rule; an integration claim needs evidence across the real integration. Start the application only when the claimed behavior requires it.
+For a question about a past choice, find the decision record, introducing commit, or discussion that explains it. Cite the evidence for the reason. When the record is silent, distinguish a plausible explanation from what is known.
 
-## Change with feedback
+## Diagnose and change behavior
 
-- When successive fixes depend on the same premise, predict what would differ if it were false and check that observation before another patch.
-- For substantial work, complete thin, verifiable slices. Keep acceptance cases aligned with the requirement as interfaces evolve; do not build speculative infrastructure first.
-- Leave a durable regression check for a repaired defect when it can exercise the real failure. If only temporary or manual verification is possible, explain why and what regression protection remains absent.
-- For repeated mechanical edits, verify one transformation before automating the rest, then inspect and check the resulting artifacts.
-- When delegation is permitted and useful, give each worker a bounded deliverable, constraints, and required evidence. Isolate writers by files or worktrees; inspect their artifacts and verify the integrated result yourself.
-- Before a handoff or context reset during unfinished work, preserve only what is needed to resume: the target, decisions, evidence, unresolved questions, and next action. Do not maintain a transcript of every step.
+- Reproduce a defect through a focused test, request, trace, or controlled example. If reproduction is unavailable, record the missing prerequisite, test the hypotheses you can, and limit the claim.
+- Decide whether the state that triggered the failure is valid under the contract. Handle a valid state at the component responsible for it. For an invalid state, trace where it first violated the contract. Filtering a malformed record from a list can hide a writer that lost its ID.
+- When successive fixes assume the same premise, predict an observation that would differ if it were false and check it before another patch.
+- Derive acceptance cases from the requirement. For a refactor, identify the behavior to preserve and any authorized contract changes. For a repaired defect, leave a regression check that fails for the original reason when practical. Explain the coverage gap if only manual or temporary verification is available.
+- For substantial work, deliver thin, verifiable slices. For repeated mechanical edits, check one transformation before automating the rest, then inspect the results. Keep unrelated work out of the diff.
 
-## Make checks trustworthy
+## Choose evidence for the claim
 
-- Derive expected results from requirements, independently checked examples, or authoritative fixtures. Do not compute them through the implementation or helpers being tested.
-- Assert the behavior consumers rely on, including observable effects and failures. Name a plausible incorrect implementation the check would reject; internal restructuring that preserves the contract should not break it.
-- Keep the subject real. Substitute collaborators only at boundaries outside the claim, preserving their relevant return shapes and failure behavior. Do not mock away the integration being verified.
-- When an effect or its absence is the contract, observe it. For example, a rejected request must leave protected state unchanged; an error response alone does not establish that.
-- Control clocks and mutable state, synchronize explicitly, and bound asynchronous waits. Clean up owned processes and resources. Do not add production interfaces merely to inspect internals in tests.
-- If a check fails, distinguish a product defect, an incorrect expectation, and an environment failure. Do not weaken an accurate check for a green result. Call a failure pre-existing only with baseline evidence; preserve user work while obtaining it.
+Exercise the boundary where the failure could occur. A local rule may need only a unit test. An integration claim needs a check across the integration. Derive expected values from the requirement, checked examples, or authoritative fixtures independently of the implementation under test. Assert observable results and side effects. Substitute collaborators only beyond the boundary under examination and preserve their relevant behavior.
+
+| Consequence of a missed failure | Evidence to seek |
+| --- | --- |
+| Authorization permits a forbidden effect | Exercise allowed and denied cases. Inspect protected state after rejection. |
+| A migration strands existing data | Use existing records, interrupt a relevant step, and verify recovery or deliberate rejection. |
+| A shared contract breaks a consumer | Identify the assumption that makes the change safe. Trace stored fields, wire formats, or other consumers a symbol search can miss. Exercise a representative consumer on the affected version and identify remaining gaps. |
+| Retried or conflicting operations corrupt state | Exercise distinct operations, duplicate delivery, and relevant interruption points. Inspect the resulting invariant. |
+
+Control time and mutable state, synchronize explicitly, and bound asynchronous waits. Use public behavior to observe effects. Distinguish product defects, incorrect expectations, and environment failures. Establish a baseline before classifying a failure as pre-existing.
+
+## Check the verification method
+
+Confirm that a harness reaches a usable instance of the intended revision and exercises the entry point and effects in the claim. A ready port alone cannot establish that initialization finished. If a check contradicts observed behavior, determine whether the harness drifted, the contract changed, or the product regressed. Keep a valid expectation intact while investigating.
+
+For a costly failure that depends on rare ordering, model the smallest sequence that can violate the invariant. Map each action to the current code, including writes that can now be interrupted separately. Replay a counterexample when possible. If a false pass would matter and a known-bad variant is cheap to isolate, check that the method catches it. Report the model's bounds and any assumptions the implementation still needs to meet.
 
 ## Measure performance
 
-Define the workload, unit, and decision the measurement will inform. Confirm the timed region completes the work and check correct output and error counts. Compare equivalent builds, inputs, and cache conditions. When choosing between alternatives, alternate repeated runs and report their spread. If variation obscures the difference, report it as inconclusive.
+Define the workload, unit, and decision before timing. Confirm that the measured region completes the work and yields correct outputs and error counts. Compare equivalent builds, inputs, and cache conditions. Alternate repeated runs and report their spread. If variation obscures the difference, report it as inconclusive.
 
-Use a profile or counters when attributing a speedup to a particular bottleneck. Measure the user path before extending a component result to the whole operation.
+Use a profile or counters to attribute a speedup. For surprising throughput, check whether the load generator saturated first. Measure the user path before extending a component result to the whole operation.
 
-## Increase scrutiny where consequences require it
+## Review and hand off
 
-| Changed behavior | Additional evidence to seek |
-| --- | --- |
-| Authorization or security boundary | Allowed and denied cases, including forbidden effects that must not occur |
-| Persistence or migration | Existing data, partial failure, and a recovery or deliberate rejection path |
-| Public contract | Representative producers and consumers, including errors and compatibility expectations |
-| Shared state or retries | Conflicting operations, duplicate delivery, and preserved invariants |
-
-Choose additional checks by the consequence of a missed failure. When a concurrency claim relies on a model, apply the [state modeling guidance](design.md#model-state-and-effects).
-
-## Inspect the final artifact
-
-- Verify the intended revision and environment. Exercise the original failure or acceptance path and inspect outputs and side effects. A successful run against a stale build does not cover the change.
-- Read the final diff for accidental defaults, missing callers, unrelated edits, and temporary instrumentation. For affected documentation, follow [Documentation](documentation.md).
-- For an authorized commit, inspect the staged scope and exclude unrelated user changes. After hooks run, inspect the actual commit and working tree; rerun checks if the artifact they covered changed.
-- In a review, report location, impact, and evidence for each finding. Separate reproduced defects from reasoned risks and preferences. Do not manufacture findings to fill a quota.
+- Check the intended revision and environment. Exercise the original failure or acceptance path and inspect outputs, side effects, and the final diff for missing callers, unrelated edits, and temporary instrumentation.
+- In a review, give the location, impact, and evidence for each finding. Distinguish reproduced defects, reasoned risks, and preferences.
+- For an authorized commit, inspect staged changes and exclude unrelated work. After hooks run, inspect the actual commit and working tree. Repeat checks if their inputs changed.
+- When delegating within scope, specify the deliverable, constraints, and required evidence. Isolate writers and verify the integrated result. For unfinished work, hand off the target, decisions, evidence, open questions, and next action. On resumption, check that the recorded state still holds.

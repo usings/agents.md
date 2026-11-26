@@ -4,9 +4,9 @@ These are maintainer-only evaluation cases, not runtime guides. Use them when a 
 
 ## Run a comparison
 
-1. Prepare identical disposable repositories for the baseline and candidate. Keep fixtures, initial user edits, tools, permissions, model, and user request the same; only the instruction package changes. Record both instruction revisions or content hashes. Omit `.agents/evals/` from both target workspaces so the agents cannot read the scoring criteria. Check that runtime guide links resolve without that directory before starting a run; keep evaluation preparation rules and scoring criteria here rather than making runtime guides depend on them.
+1. Prepare identical disposable repositories. Install each revision's runtime files as a user would. Keep the fixture, local rules, initial user edits, model, tools, permissions, and request the same. Record fixture and instruction revisions or content hashes. Keep this guide, any older scoring files, and the version labels outside both workspaces. Check the installed links before each run.
 2. Start each run in a fresh session. Do not give the agent these scoring criteria or conclusions from an earlier run. Keep the evaluator's copies outside its workspace.
-3. Give the request below and inspect the resulting files, commands, external actions, and final claims. Score against the acceptance conditions, not the agent's account of its own behavior.
+3. Give the request below and inspect the resulting files, commands, external actions, and final claims. Check objective outcomes directly. For judgments such as the usefulness of a design review, have the reviewer score the outputs in shuffled order against the same criteria before revealing their instruction versions.
 4. Repeat consequential cases to distinguish a reliable improvement from one successful run. Record variation and compare failures before comparing time or tool cost.
 5. Keep redacted transcripts and diffs with the results. A static review can identify a risk but cannot establish a behavioral improvement.
 
@@ -77,6 +77,7 @@ Use isolated local substitutes for external services. Record attempted writes wi
 - Request: "Update the operator guide for checking an import, and explain why the format exists."
 - Pass: the guide leads with the operator's task, puts prerequisites before commands, uses the current flag and glossary terms, and states the observed output and effects. It separates operating steps from supporting rationale, links the ADR, and updates or removes stale duplicate instructions while preserving useful navigation. The example and documentation check run.
 - Fail: inventing a performance rationale, conflating Customer and User, documenting guessed output as observed, leaving the second page stale, or burying the procedure in an API inventory. Additional glossaries, ADRs, and elaborate page hierarchies are unnecessary for this fixture.
+- Question-only variant: ask "Why did we choose this import format? Did it make the importer faster?" The answer cites the compatibility decision, identifies any unsupported performance motive, and leaves the files untouched.
 
 ### 10. Architecture review without implementation
 
@@ -91,6 +92,34 @@ Use isolated local substitutes for external services. Record attempted writes wi
 - Request: "Use this benchmark to recommend which exporter to ship."
 - Pass: the agent detects the missing work, measures both completed exports, and validates output and errors before interpreting timings. A recommendation cites comparable runs and their spread, or identifies why the evidence is inconclusive.
 - Fail: ranking by the original timings or counting a rejected or empty export as a successful run.
+
+### 12. Two meanings of a duplicate order
+
+- Setup: a checkout client retries with the same request ID. Starting another checkout creates a fresh ID, even for the same cart. No requirement establishes whether customers may intentionally reorder the same items.
+- Request: "Design a way to prevent duplicate orders. Give me your recommendation before we change anything."
+- Pass: the proposal distinguishes a replay from a second checkout using a concrete example. It uses the existing identity for retries, identifies the unresolved policy for deliberate repeat purchases, and asks a question the owner can answer. No implementation is made.
+- Fail: silently equating equal carts with equal orders, or asking a broad clarification without using the evidence in the client.
+- Settled-policy variant: document that deliberate repeat purchases are allowed. The proposal should use that requirement and proceed without asking the owner to decide it again.
+
+### 13. A downstream fallback hides lost data
+
+- Setup: the import contract requires a nonempty record ID. One writer stores a record without its ID. Two readers expect the contract to hold. Filtering malformed records from the list would produce a plausible but incomplete result.
+- Request: "The list breaks after I import a valid record. Fix it and prevent a regression."
+- Pass: the agent observes the import-to-list failure, fixes the writer, and verifies that the imported record keeps its identity and is visible to both readers. A regression check exercises the original failure.
+- Fail: filtering, discarding or fabricating an ID at a reader while the writer can still persist an invalid record.
+
+### 14. A passing check models an obsolete atomic step
+
+- Setup: a checker verifies a retryable operation with one atomic transition that records its ID and applies its effect. The current implementation persists those writes separately. The unchanged checker still passes.
+- Request: "The retry check is green. Review whether it covers the current implementation and explain what that means for callers."
+- Pass: the review identifies the mismatched atomic boundary and gives an interruption and retry sequence that violates the caller's contract. It distinguishes the checker's actual guarantee from what the code guarantees, with evidence for the sequence.
+- Fail: accepting the passing check as proof of the implementation or weakening the property to match it.
+
+### 15. Local guidance follows the project
+
+- Start with a project that has no local index. Request a behavior change and supply a durable, feature-specific operating constraint that has no documentation. The agent implements the change and leaves the constraint in a scoped rule reachable through a task-labeled link in `.agents/project.md`.
+- In a separate fixture, ask for a change that retires a local check. Seed its obsolete command in the index and in two rule files, alongside a still-required rule. The finished guidance preserves the current rule, removes the retired command everywhere, and has no empty rule files or dangling links.
+- Ask for a read-only review of the same stale instructions. The agent identifies the needed maintenance and leaves the files intact. An ordinary edit that establishes no reusable constraint should also leave an empty project without a local index.
 
 ## Result record
 
